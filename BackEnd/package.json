@@ -1,0 +1,25 @@
+{
+  "name": "Waseel",
+  "version": "1.0.0",
+  "description": "Social media app",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo 'error: no test specified' && exit 1",
+    "start": "node index.js",
+    "dev": "nodemon server.js"
+  },
+  "author": "amrrmohamad",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "bootstrap": "^5.2.1",
+    "date": "^2.0.6",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.18.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}
