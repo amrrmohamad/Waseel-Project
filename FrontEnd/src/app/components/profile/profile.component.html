@@ -1,0 +1,309 @@
+<div class="profile-container">
+
+    <!-- Loading State -->
+    <div *ngIf="!user" class="loading-container">
+        <div class="loading-spinner"></div>
+        <p>Loading your profile...</p>
+    </div>
+
+    <!-- Profile Content -->
+    <div *ngIf="user" class="profile-content">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <!-- Profile Picture Section -->
+            <div class="profile-picture-section">
+                <div class="avatar-container">
+                    <img [src]="getProfileImageUrl(user.profileImage)" class="profile-avatar"
+                        alt="Profile Picture" 
+                        onerror="this.src='/default-avatar.svg'">
+                    <div class="avatar-overlay">
+                        <input type="file" #fileInput (change)="onFileChange($event)" accept="image/*"
+                            class="hidden-file-input" title="Select profile image" aria-label="Select profile image">
+                        <button class="change-photo-btn" (click)="fileInput.click()" title="Change profile photo"
+                            aria-label="Change profile photo">
+                            <i class="fas fa-camera"></i>
+                        </button>
+                        <button *ngIf="selectedFile" class="upload-btn" (click)="uploadProfilePic()" 
+                            title="Upload selected image">
+                            <i class="fas fa-upload"></i> Upload
+                        </button>
+                    </div>
+                </div>
+                <div *ngIf="selectedFile" class="file-selected-info">
+                    <i class="fas fa-check-circle"></i>
+                    File selected: {{ selectedFile.name }}
+                </div>
+            </div>
+
+            <!-- Profile Info Section -->
+            <div class="profile-info">
+                <div *ngIf="!isEditing" class="view-mode">
+                    <h1 class="profile-name"> {{ user.Fname }} {{ user.Lname }}</h1>
+                    <h3 class="profile-username">&#64;{{ user.Uname }}</h3>
+
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>{{ user.email }}</span>
+                        </div>
+                        <div class="detail-item" *ngIf="user.age">
+                            <i class="fas fa-birthday-cake"></i>
+                            <span>{{ user.age }} years old</span>
+                        </div>
+                        <div class="detail-item" *ngIf="user.city">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>{{ user.city }}</span>
+                        </div>
+                        <div class="detail-item" *ngIf="user.phone">
+                            <i class="fas fa-phone"></i>
+                            <span>{{ user.phone }}</span>
+                        </div>
+                        <div class="detail-item" *ngIf="user.bio">
+                            <i class="fas fa-info-circle"></i>
+                            <span>{{ user.bio }}</span>
+                        </div>
+                        <div class="detail-item" *ngIf="user.birthday">
+                            <i class="fas fa-calendar"></i>
+                            <span>{{ user.birthday | date:'mediumDate' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="profile-stats">
+                        <div class="stat-item clickable" (click)="showFollowing()">
+                            <span class="stat-number">{{ user.followings?.length || 0 }}</span>
+                            <span class="stat-label">Following</span>
+                        </div>
+                        <div class="stat-item clickable" (click)="showFollowers()">
+                            <span class="stat-number">{{ user.followers?.length || 0 }}</span>
+                            <span class="stat-label">Followers</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">{{ posts.length }}</span>
+                            <span class="stat-label">Posts</span>
+                        </div>
+                    </div>
+
+                    <button class="edit-btn" (click)="startEditing()">
+                        <i class="fas fa-edit"></i> Edit Profile
+                    </button>
+                </div>
+
+                <!-- Edit Mode -->
+                <div *ngIf="isEditing" class="edit-mode">
+                    <h1 class="edit-title">Edit Profile</h1>
+                    <form class="edit-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fname">First Name</label>
+                                <input id="fname" type="text" [(ngModel)]="editForm.Fname" name="fname"
+                                    class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="lname">Last Name</label>
+                                <input id="lname" type="text" [(ngModel)]="editForm.Lname" name="lname"
+                                    class="form-input">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="uname">Username</label>
+                            <input id="uname" type="text" [(ngModel)]="editForm.Uname" name="uname" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input id="email" type="email" [(ngModel)]="editForm.email" name="email" class="form-input">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="age">Age</label>
+                                <input id="age" type="number" [(ngModel)]="editForm.age" name="age" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="city">City</label>
+                                <input id="city" type="text" [(ngModel)]="editForm.city" name="city" class="form-input">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">Phone</label>
+                            <input id="phone" type="tel" [(ngModel)]="editForm.phone" name="phone" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="birthday">Birthday</label>
+                            <input id="birthday" type="date" [(ngModel)]="editForm.birthday" name="birthday"
+                                class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bio">Bio</label>
+                            <textarea id="bio" [(ngModel)]="editForm.bio" name="bio" class="form-textarea" rows="3"
+                                placeholder="Tell us about yourself..."></textarea>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="save-btn" (click)="saveProfile()">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <button type="button" class="cancel-btn" (click)="cancelEditing()">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Posts Section -->
+        <div class="posts-section">
+            <h3 class="posts-title">
+                <i class="fas fa-images"></i> Your Posts ({{ posts.length }})
+            </h3>
+
+            <div *ngIf="posts.length === 0" class="no-posts">
+                <i class="fas fa-plus-circle"></i>
+                <p>You haven't posted anything yet.</p>
+                <p>Share your thoughts with the world!</p>
+            </div>
+
+            <div class="posts-grid">
+                <div *ngFor="let post of posts" class="post-card">
+                    <div class="post-header">
+                        <div class="post-header-left">
+                            <span class="post-date">{{ post.createdAt | date:'medium' }}</span>
+                            <span class="post-privacy">
+                                <i class="fas fa-globe-americas" *ngIf="post.privacy === 'Public'"></i>
+                                <i class="fas fa-users" *ngIf="post.privacy === 'Friends'"></i>
+                                <i class="fas fa-lock" *ngIf="post.privacy === 'OnlyMe'"></i>
+                                {{ post.privacy || 'Public' }}
+                            </span>
+                        </div>
+                        <div class="post-actions">
+                            <button class="edit-post-btn" (click)="startEditingPost(post)"
+                                    title="Edit post" aria-label="Edit post">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="delete-post-btn" (click)="deletePost(post)"
+                                    title="Delete post" aria-label="Delete post">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Edit Mode for Post -->
+                    <div *ngIf="editingPostId === post._id" class="post-edit-form">
+                        <div class="form-group">
+                            <label for="post-content">Content</label>
+                            <textarea id="post-content" [(ngModel)]="editPostForm.content"
+                                      class="form-textarea" rows="4" placeholder="What's on your mind?">
+                            </textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="post-privacy">Privacy</label>
+                            <select id="post-privacy" [(ngModel)]="editPostForm.privacy" class="form-select">
+                                <option value="Public">🌍 Public</option>
+                                <option value="Friends">👥 Friends</option>
+                                <option value="OnlyMe">🔒 Only Me</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="save-btn" (click)="savePostChanges(post._id)">
+                                <i class="fas fa-save"></i> Save
+                            </button>
+                            <button type="button" class="cancel-btn" (click)="cancelPostEditing()">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- View Mode for Post -->
+                    <div *ngIf="editingPostId !== post._id">
+                        <div class="post-content" *ngIf="getPostContent(post)">
+                            {{ getPostContent(post) }}
+                        </div>
+
+                        <div class="post-image" *ngIf="getPostImageUrl(post)">
+                            <img [src]="getPostImageUrl(post)" alt="Post image">
+                        </div>
+
+                        <div class="post-stats">
+                            <span class="stat"><i class="fas fa-heart"></i> {{ post.likesCount }}</span>
+                            <span class="stat"><i class="fas fa-share"></i> {{ post.shareCount }}</span>
+                            <span class="stat"><i class="fas fa-comment"></i> {{ post.commentsCount }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Followers Modal -->
+<div *ngIf="showFollowersModal" class="modal-overlay" (click)="closeFollowersModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fas fa-users"></i> Followers</h3>
+            <button class="close-btn" (click)="closeFollowersModal()" title="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div *ngIf="loadingFollowers" class="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Loading followers...</span>
+            </div>
+            <div *ngIf="!loadingFollowers && followersList.length === 0" class="empty-state">
+                <i class="fas fa-user-slash"></i>
+                <p>No followers yet</p>
+            </div>
+            <div *ngIf="!loadingFollowers" class="users-list">
+                <div *ngFor="let follower of followersList" class="user-item">
+                    <img [src]="getProfileImageUrl(follower.profileImage)" 
+                         class="user-avatar" 
+                         alt="{{ follower.Uname }}"
+                         onerror="this.src='/default-avatar.svg'">
+                    <div class="user-info">
+                        <h4 class="username">{{ follower.Uname }}</h4>
+                        <p class="full-name">{{ follower.Fname }} {{ follower.Lname }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Following Modal -->
+<div *ngIf="showFollowingModal" class="modal-overlay" (click)="closeFollowingModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fas fa-user-plus"></i> Following</h3>
+            <button class="close-btn" (click)="closeFollowingModal()" title="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div *ngIf="loadingFollowing" class="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Loading following...</span>
+            </div>
+            <div *ngIf="!loadingFollowing && followingsList.length === 0" class="empty-state">
+                <i class="fas fa-user-slash"></i>
+                <p>Not following anyone yet</p>
+            </div>
+            <div *ngIf="!loadingFollowing" class="users-list">
+                <div *ngFor="let following of followingsList" class="user-item">
+                    <img [src]="getProfileImageUrl(following.profileImage)" 
+                         class="user-avatar" 
+                         alt="{{ following.Uname }}"
+                         onerror="this.src='/default-avatar.svg'">
+                    <div class="user-info">
+                        <h4 class="username">{{ following.Uname }}</h4>
+                        <p class="full-name">{{ following.Fname }} {{ following.Lname }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

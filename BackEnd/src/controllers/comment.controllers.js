@@ -28,6 +28,11 @@ export const createComment = async (req, res) => {
             });
         }
 
+        // Update the post's comment count
+        await postModel.findByIdAndUpdate(postId, {
+            $inc: { commentsCount: 1 }
+        });
+
         res.status(201).json(comment);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -40,8 +45,14 @@ export const getCommentsByPost = async (req, res) => {
         const { postId } = req.params;
 
         const comments = await commentModel.find({ post: postId })
-            .populate("author", "username email")
-            .populate("replies")
+            .populate("author", "Uname email profileImage")
+            .populate({
+                path: "replies",
+                populate: {
+                    path: "author",
+                    select: "Uname email profileImage"
+                }
+            })
             .exec();
 
         res.status(200).json(comments);
@@ -95,7 +106,15 @@ export const deleteComment = async (req, res) => {
             return res.status(403).json({ message: "Not authorized" });
         }
 
+        // Store the post ID before deleting the comment
+        const postId = comment.post;
+
         await commentModel.findByIdAndDelete(id);
+
+        // Update the post's comment count (decrement by 1)
+        await postModel.findByIdAndUpdate(postId, {
+            $inc: { commentsCount: -1 }
+        });
 
         res.status(200).json({ message: "Comment deleted successfully" });
     } catch (error) {

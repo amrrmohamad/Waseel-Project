@@ -42,8 +42,7 @@ const postSchema = mongoose.Schema({
         createdAt: {
             type: Date,
             default: Date.now
-        },
-        text: String
+        }
     }],
     commentsCount: {
         type: Number,

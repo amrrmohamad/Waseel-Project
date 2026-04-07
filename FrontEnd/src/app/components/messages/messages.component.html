@@ -1,0 +1,22 @@
+<div class="messages-container">
+  <h2>Messages</h2>
+  <div class="users-list">
+    <h3>Friends</h3>
+    <div *ngFor="let user of users" class="user-item" (click)="selectUser(user.id)">
+      <img [src]="user.profilePic || 'assets/default-avatar.png'" class="avatar" alt="avatar">
+      <span>{{ user.uname }}</span>
+    </div>
+  </div>
+  <div class="chat-box" *ngIf="selectedUserId">
+    <div class="chat-messages">
+      <div *ngFor="let msg of messages" [ngClass]="{'my-message': msg.from === 'me', 'their-message': msg.from !== 'me'}">
+        <span>{{ msg.content }}</span>
+        <span class="date">{{ msg.createdAt | date:'short' }}</span>
+      </div>
+    </div>
+    <div class="chat-input">
+      <input [(ngModel)]="newMessage" placeholder="Type a message..." />
+      <button (click)="sendMessage()">Send</button>
+    </div>
+  </div>
+</div>

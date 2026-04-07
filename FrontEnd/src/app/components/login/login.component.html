@@ -1,0 +1,25 @@
+<div class="login-container">
+  <h2>Login</h2>
+  <form (ngSubmit)="onLogin()" #loginForm="ngForm">
+    <input
+      type="text"
+      name="identifier"
+      [(ngModel)]="identifier"
+      placeholder="Username or Email"
+      required
+      class="input"
+    />
+    <input
+      type="password"
+      name="password"
+      [(ngModel)]="password"
+      placeholder="Password"
+      required
+      class="input"
+    />
+    <button type="submit" class="btn">Login</button>
+    <div class="link">
+      <a routerLink="/signup">Don't have an account? Sign up</a>
+    </div>
+  </form>
+</div>

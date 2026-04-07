@@ -4,13 +4,15 @@ import { userRoutes } from "./routes/user.routes.js";
 import { postRoutes } from "./routes/post.routes.js";
 import { commentRouter } from "./routes/comment.routes.js";
 import { messageRouter } from "./routes/message.routes.js";
+import cors from "cors";
 
 const app = express();
 
 // connect to DB
 dbConnection;
-
+app.use(cors());
 app.use(express.json());
+app.use('/uploads', express.static('uploads'));
 
 // routes with base paths
 app.use("/api/users", userRoutes);
@@ -41,6 +43,6 @@ app.use((err, req, res, next) => {
 	res.status(500).json({ message: err.message || "Something went wrong" });
 });
 
-app.listen(4000, () => {
-	console.log("🚀 Server running on port 4000");
+app.listen(3000, () => {
+	console.log("🚀 Server running on port 3000");
 });

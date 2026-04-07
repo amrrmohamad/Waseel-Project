@@ -1,0 +1,228 @@
+<div class="feed-container">
+  <h2>Home Feed</h2>
+
+  <!-- Create Post Section -->
+  <div class="create-post card">
+    <h3>Create Post</h3>
+    <textarea [(ngModel)]="newPostContent" placeholder="What's on your mind?" class="post-input">
+    </textarea>
+
+    <!-- Image Upload Section -->
+    <div class="image-upload-section">
+      <input type="file" #fileInput (change)="onImageSelected($event)" accept="image/*" class="hidden-file-input"
+        title="Select image" aria-label="Select image file">
+
+      <button type="button" (click)="fileInput.click()" class="image-btn">
+        <i class="fas fa-image"></i> Add Image
+      </button>
+
+      <!-- Image Preview -->
+      <div *ngIf="imagePreview" class="image-preview">
+        <img [src]="imagePreview" alt="Preview">
+        <button type="button" (click)="removeImage()" class="remove-btn">×</button>
+      </div>
+    </div>
+
+    <!-- Privacy Selection -->
+    <div class="privacy-section">
+      <label for="privacy-select" class="privacy-label">
+        <i class="fas fa-globe-americas"></i> Privacy:
+      </label>
+      <select id="privacy-select" [(ngModel)]="selectedPrivacy" class="privacy-select">
+        <option value="Public">🌍 Public</option>
+        <option value="Friends">👥 Friends</option>
+        <option value="OnlyMe">🔒 Only Me</option>
+      </select>
+    </div>
+
+    <button (click)="createPost()" class="btn post-btn">Post</button>
+  </div>
+
+  <!-- Posts Feed -->
+  <div *ngFor="let post of posts" class="post-card card">
+    <div class="header">
+      <!-- Replace img with div for users without profile pics -->
+      <div *ngIf="!post.createdBy.profileImage; else hasAvatar" class="avatar avatar-placeholder">
+        {{ post.createdBy.Uname?.charAt(0) || 'U' }}
+      </div>
+      <ng-template #hasAvatar>
+        <img [src]="getProfileImageUrl(post.createdBy.profileImage)" class="avatar" alt="avatar">
+      </ng-template>
+
+      <div class="meta col-md-3">
+        <strong>{{ post.createdBy.Uname || 'User' }}</strong>
+        <span>{{ post.createdAt | date:'short' }} •
+          <i [class]="getPrivacyIcon(post.privacy)"></i>
+          {{ post.privacy || 'Public' }}
+        </span>
+      </div>
+
+      <!-- Follow Button - only show for posts that are not owned by current user -->
+      <div *ngIf="!post.isOwnPost">
+        <button *ngIf="!post.isFollowingCreator; else unfollowBtn" (click)="followUser(post)" class="follow-btn">
+          Follow
+        </button>
+        <ng-template #unfollowBtn>
+          <button (click)="unfollowUser(post)" class="follow-btn following">
+            Following
+          </button>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Display post text -->
+    <div class="content">
+      {{ post.content?.text || post.text }}
+    </div>
+
+    <!-- Display image if available -->
+    <div *ngIf="post.content?.media?.url || post.media?.url" class="media-row">
+      <img [src]="getMediaUrl(post.content?.media?.url || post.media?.url)" alt="Post image">
+    </div>
+
+    <div class="reactions">
+      <div class="counts">
+        <div class="likes">❤️ {{ post.likesCount }}</div>
+        <div class="muted-text">• {{ post.commentsCount }} Comments</div>
+      </div>
+      <div class="actions">
+        <button (click)="likePost(post, $event)" [class.liked]="post.isLikedByCurrentUser" title="Like">
+          <i [class]="post.isLikedByCurrentUser ? 'fas fa-thumbs-up' : 'far fa-thumbs-up'"></i>
+          Like
+        </button>
+        <button (click)="toggleCommentBox(post._id)" title="Comment">
+          <i class="far fa-comment"></i> Comment
+        </button>
+        <button (click)="sharePost(post)" title="Share">
+          <i class="far fa-share-square"></i> Share
+        </button>
+      </div>
+    </div>
+
+    <!-- Comments Section -->
+    <div *ngIf="selectedPostId === post._id" class="comments-section">
+      <!-- Existing Comments -->
+      <div *ngIf="comments[post._id] && comments[post._id].length > 0" class="comments-wrapper">
+        <h4 class="comments-header">
+          <i class="fas fa-comments"></i>
+          Comments ({{ comments[post._id].length }})
+        </h4>
+
+        <div class="comments-list">
+          <!-- Show limited comments initially -->
+          <div *ngFor="let comment of getDisplayedComments(post._id); let i = index" class="comment-item"
+            [class.animate-in]="true" [style.animation-delay.ms]="i * 100">
+
+            <div class="comment-avatar">
+              <div *ngIf="!comment.author?.profileImage" class="avatar-placeholder">
+                {{ (comment.author?.Uname || comment.author?.username || 'U').charAt(0).toUpperCase() }}
+              </div>
+              <img *ngIf="comment.author?.profileImage" [src]="getProfileImageUrl(comment.author.profileImage)"
+                class="avatar-img" alt="Profile">
+            </div>
+
+            <div class="comment-content-wrapper">
+              <div class="comment-bubble">
+                <div class="comment-author">
+                  {{ comment.author?.Uname || comment.author?.username || 'Anonymous User' }}
+                </div>
+                <div class="comment-content">
+                  {{ comment.content?.text || comment.text }}
+                </div>
+              </div>
+
+              <div class="comment-meta">
+                <span class="comment-time">
+                  <i class="far fa-clock"></i>
+                  {{ comment.createdAt | date:'short' }}
+                </span>
+                <button class="comment-like-btn" (click)="likeComment(comment)"
+                  [class.liked]="isCommentLikedByUser(comment)">
+                  <i [class]="isCommentLikedByUser(comment) ? 'fas fa-heart' : 'far fa-heart'"></i>
+                  <span *ngIf="comment.likesCount > 0">{{ comment.likesCount }}</span>
+                </button>
+                <button class="comment-reply-btn" (click)="toggleReplyBox(comment._id)">
+                  <i class="far fa-comment"></i>
+                  Reply
+                </button>
+              </div>
+
+              <!-- Reply Box -->
+              <div *ngIf="showReplyBox[comment._id]" class="reply-box">
+                <div class="reply-input-wrapper">
+                  <input #replyInput placeholder="Write a reply..." class="reply-input"
+                    (keypress)="$event.key === 'Enter' && addReplyWithInput(comment._id, post._id, replyInput)"
+                    (input)="onReplyInputChange(comment._id, replyInput.value)" />
+                  <button type="button" (click)="addReplyWithInput(comment._id, post._id, replyInput)"
+                    class="reply-send-btn" [disabled]="!replyInput.value || !replyInput.value.trim()"
+                    title="Send reply">
+                    <i class="fas fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Show Replies -->
+              <div *ngIf="comment.replies && comment.replies.length > 0" class="replies-section">
+                <div *ngFor="let reply of comment.replies" class="reply-item">
+                  <div class="reply-avatar">
+                    <div class="avatar-placeholder small">
+                      {{ (reply.author?.Uname || reply.author?.username || 'U').charAt(0).toUpperCase() }}
+                    </div>
+                  </div>
+                  <div class="reply-content-wrapper">
+                    <div class="reply-bubble">
+                      <div class="reply-author">
+                        {{ reply.author?.Uname || reply.author?.username || 'Anonymous User' }}
+                      </div>
+                      <div class="reply-content">
+                        {{ reply.content?.text || reply.text }}
+                      </div>
+                    </div>
+                    <div class="reply-meta">
+                      <span class="reply-time">
+                        <i class="far fa-clock"></i>
+                        {{ reply.createdAt | date:'short' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Show More/Less Button -->
+          <div *ngIf="comments[post._id].length > 3" class="show-more-wrapper">
+            <button *ngIf="!showAllComments[post._id]" class="show-more-btn" (click)="toggleShowAllComments(post._id)">
+              <i class="fas fa-chevron-down"></i>
+              Show {{ comments[post._id].length - 3 }} more comments
+            </button>
+
+            <button *ngIf="showAllComments[post._id]" class="show-less-btn" (click)="toggleShowAllComments(post._id)">
+              <i class="fas fa-chevron-up"></i>
+              Show less
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Comment Box -->
+      <div class="add-comment-wrapper">
+        <div class="current-user-avatar">
+          <div class="avatar-placeholder">
+            {{ getCurrentUserInitial() }}
+          </div>
+        </div>
+
+        <div class="comment-input-wrapper">
+          <input [(ngModel)]="commentText" placeholder="Write a comment..." class="comment-input"
+            (keypress)="onCommentKeyPress($event, post)" #commentInput />
+
+          <button (click)="addComment(post)" class="comment-send-btn" [disabled]="!commentText.trim()"
+            title="Send comment">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -9,17 +9,24 @@ import {
     followUser,
     unfollowUser,
     getFollowers,
-    getFollowings
+    getFollowings,
+    uploadProfileImage
 } from '../src/controllers/user.controllers.js';
 
+import multer from 'multer';
 import { verifyToken } from "../src/middleware/verifytoken.js";
 import { isUserOwner } from "../src/middleware/isOwner.js";
 import { Router } from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import {uploadProfile} from '../src/middleware/storage.js'
+
 
 export const userRoutes = Router();
 
+
 // Public routes
-userRoutes.post('/register', registerUser);
+userRoutes.post('/register', uploadProfile.single('profileImage'), registerUser);
 userRoutes.post('/login', logInUser);
 
 // Protected routes
@@ -48,3 +55,6 @@ userRoutes.get("/:id/followers", verifyToken, getFollowers);
 
 // Get followings of a user
 userRoutes.get("/:id/followings", verifyToken, getFollowings);
+
+// Upload profile image
+userRoutes.post("/profile/image", verifyToken, uploadProfile.single('profileImage'), uploadProfileImage);

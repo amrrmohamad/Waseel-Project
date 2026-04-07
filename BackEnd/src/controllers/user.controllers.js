@@ -1,13 +1,20 @@
 import { userModel } from '../../db/models/user.model.js';
 import bcrypt from "bcrypt";
 import jwt from 'jsonwebtoken';
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 
 // get user
 
 export const getUser = async (req, res) => {
-	const users = await userModel.find();
-	res.status(200).json({ message: "Users found", users });
+	try {
+		const users = await userModel.find();
+		res.status(200).json({ message: "Users found", users });
+	} catch(err){
+		res.status(500).json({message: 'server error can\'t find users', err})
+	}
 }
 
 // get user by Id
@@ -245,7 +252,7 @@ export const unfollowUser = async (req, res) => {
 // Get followers
 export const getFollowers = async (req, res) => {
 	try {
-		const user = await userModel.findById(req.params.id).populate("followers", "username");
+		const user = await userModel.findById(req.params.id).populate("followers", "Uname Fname Lname email profileImage");
 		res.json(user.followers);
 	} catch (err) {
 		res.status(500).json({ message: err.message });
@@ -255,9 +262,64 @@ export const getFollowers = async (req, res) => {
 // Get followings
 export const getFollowings = async (req, res) => {
 	try {
-		const user = await userModel.findById(req.params.id).populate("followings", "username");
+		const user = await userModel.findById(req.params.id).populate("followings", "Uname Fname Lname email profileImage");
 		res.json(user.followings);
 	} catch (err) {
 		res.status(500).json({ message: err.message });
+	}
+};
+
+// Upload profile image
+export const uploadProfileImage = async (req, res) => {
+	try {
+		console.log('Upload request received');
+		console.log('User:', req.user);
+		console.log('File:', req.file);
+
+		const userId = req.user.id;
+
+		if (!req.file) {
+			console.log('No file provided in request');
+			return res.status(400).json({ error: "No image file provided" });
+		}
+
+		const user = await userModel.findById(userId);
+		if (!user) {
+			console.log('User not found:', userId);
+			return res.status(404).json({ error: "User not found" });
+		}
+
+		// Update user's profile image
+		user.profileImage = {
+			fileName: req.file.filename,
+			path: req.file.path,
+			uploadDate: new Date()
+		};
+
+		await user.save();
+		console.log('Profile image updated successfully');
+
+		res.status(200).json({
+			message: "Profile image uploaded successfully",
+			profileImage: user.profileImage
+		});
+
+	} catch (err) {
+		console.error('Upload error:', err);
+
+		// Handle multer errors specifically
+		if (err instanceof multer.MulterError) {
+			if (err.code === 'LIMIT_FILE_SIZE') {
+				return res.status(400).json({ error: "File too large. Maximum size is 5MB." });
+			}
+			return res.status(400).json({ error: `Upload error: ${err.message}` });
+		}
+
+		// Handle file filter errors
+		if (err.message && err.message.includes('Only image files are allowed')) {
+			return res.status(400).json({ error: err.message });
+		}
+
+		res.status(500).json({ error: "Upload error", details: err.message });
 	}
 };
